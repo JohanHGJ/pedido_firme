@@ -1,0 +1,24 @@
+# Compilación
+bin/
+obj/
+
+# Pruebas
+TestResults/
+coverage/
+
+# Editores
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Configuración local y secretos
+appsettings.Development.json
+appsettings.Local.json
+*.env
+.env*
