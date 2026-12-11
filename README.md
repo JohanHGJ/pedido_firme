@@ -70,7 +70,7 @@ Cualquier persona puede probar el servidor sin token. Quien necesite un cupo pro
 - Una petición que supera algún cupo recibe `429` con el encabezado `Retry-After`.
 - Un token presente pero inválido recibe `401`; no se trata como anónimo.
 - Las peticiones que llegan desde Claude salen de servidores de Anthropic y comparten dirección IP, por eso el cupo total de anónimos es el que acota la carga; las personas con token no lo comparten.
-- La IP del cliente se toma de `True-Client-IP`, que escribe Cloudflare delante de Render. `X-Forwarded-For` no se usa porque el cliente lo puede falsificar.
+- La IP del cliente se toma de `CF-Connecting-IP`, que Cloudflare escribe delante de Render y reemplaza si el cliente lo envía. `X-Forwarded-For` y `True-Client-IP` no se usan porque Render deja pasar los valores que mande el cliente.
 - Los cuerpos de más de 16 KB se rechazan con `413` y cada petición tiene un tiempo máximo de 15 segundos.
 
 Estos límites protegen el plan gratuito del abuso desde la aplicación. Un ataque volumétrico de gran escala se detiene antes, en la red de la plataforma.

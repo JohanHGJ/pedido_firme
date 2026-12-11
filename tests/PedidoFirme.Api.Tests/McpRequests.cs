@@ -21,7 +21,7 @@ internal static class McpRequests
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         if (clientIp is not null)
-            request.Headers.Add("True-Client-IP", clientIp);
+            request.Headers.Add("CF-Connecting-IP", clientIp);
 
         return request;
     }
