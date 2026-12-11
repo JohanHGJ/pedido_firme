@@ -42,7 +42,7 @@ tests/
 
 | Ruta | Autenticación | Uso |
 | --- | --- | --- |
-| `GET /health` | No | Verificación de estado para Cloud Run |
+| `GET /health` | No | Verificación de estado para la plataforma de despliegue |
 | `/mcp` | `Authorization: Bearer <token>` | Protocolo MCP (HTTP sin estado) |
 
 Herramienta disponible:
@@ -71,42 +71,27 @@ export Authentication__ApiToken="$(openssl rand -base64 48)"
 dotnet run --project src/PedidoFirme.Api
 ```
 
-## Despliegue en Cloud Run
+## Despliegue en Render
 
-Requiere un proyecto de Google Cloud con facturación activa y la CLI `gcloud` autenticada.
+El servicio corre en un Web Service de Render con el runtime Docker, usando el `Dockerfile` de la raíz.
 
-1. Guardar el token en Secret Manager:
+1. En Render, crear un Web Service conectado a este repositorio, rama `main`, runtime Docker.
+2. Definir las variables de entorno:
 
-    ```bash
-    openssl rand -base64 48 | tr -d '\n' | gcloud secrets create pedido-firme-api-token --data-file=-
-    ```
+    | Variable | Valor |
+    | --- | --- |
+    | `PORT` | `8080`, el puerto en el que escucha la imagen de ASP.NET Core |
+    | `Authentication__ApiToken` | Token secreto de al menos 32 caracteres (Render lo puede generar) |
 
-2. Dar acceso al secreto a la cuenta de servicio de Cloud Run (`PROJECT_NUMBER` es el número del proyecto):
+3. En Advanced, poner `/health` como Health Check Path.
 
-    ```bash
-    gcloud secrets add-iam-policy-binding pedido-firme-api-token \
-      --member="serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com" \
-      --role="roles/secretmanager.secretAccessor"
-    ```
-
-3. Desplegar desde la raíz del repositorio:
-
-    ```bash
-    gcloud run deploy pedido-firme \
-      --source . \
-      --region us-central1 \
-      --allow-unauthenticated \
-      --max-instances 1 \
-      --set-secrets Authentication__ApiToken=pedido-firme-api-token:latest
-    ```
-
-`--allow-unauthenticated` deja el servicio accesible desde internet porque Claude no se autentica con Google; la protección de `/mcp` la hace el token. `--max-instances 1` limita el costo.
+Cada push a `main` genera un nuevo despliegue. En el plan gratuito la instancia se apaga tras 15 minutos sin tráfico y la primera petición después de eso tarda cerca de un minuto.
 
 ## Conexión con Claude
 
 En Claude, en Configuración > Conectores, agregar un conector personalizado con:
 
-- URL: `https://<servicio>.run.app/mcp`
+- URL: `https://<servicio>.onrender.com/mcp`
 - Encabezado de la petición: `Authorization: Bearer <token>`
 
 ## Estado
