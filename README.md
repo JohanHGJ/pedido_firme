@@ -40,18 +40,40 @@ tests/
 
 ## Servidor MCP
 
-| Ruta | Autenticación | Uso |
+| Ruta | Acceso | Uso |
 | --- | --- | --- |
-| `GET /health` | No | Verificación de estado para la plataforma de despliegue |
-| `/mcp` | `Authorization: Bearer <token>` | Protocolo MCP (HTTP sin estado) |
+| `GET /health` | Público | Verificación de estado para la plataforma de despliegue |
+| `/mcp` | Público o con `Authorization: Bearer <token>` | Protocolo MCP (HTTP sin estado) |
 
-Herramienta disponible:
+Herramientas disponibles:
 
 | Herramienta | Qué hace |
 | --- | --- |
 | `evaluar_pedido` | Recibe precio, costo del producto, costo del envío, comisión y el historial del comprador en Dropi. Devuelve la decisión, su explicación, la utilidad si se entrega, la pérdida si se devuelve, el punto de equilibrio, el valor esperado y los datos recibidos. No modifica nada. |
+| `guia_whatsapp` | Devuelve los pasos para revisar con Claude el chat de WhatsApp de un comprador (exportándolo, sin conectar nada) y para conectar la API oficial de WhatsApp Business, junto con las reglas de seguridad. |
 
-Los datos de Dropi los obtiene Claude con el conector oficial de Dropi; el servidor no guarda credenciales de Dropi.
+Al conectarse, el servidor le indica a Claude cómo combinar estas herramientas con el conector de Dropi: con el chat del comprador identifica teléfono, producto, ciudad y precio, consulta Dropi, evalúa el pedido y propone una respuesta. Pedido Firme no envía mensajes ni crea pedidos.
+
+Los datos de Dropi los obtiene Claude con el conector oficial de Dropi de cada vendedor; el servidor no guarda credenciales ni datos de nadie.
+
+## Acceso y límites de uso
+
+Cualquier persona puede probar el servidor sin token. Quien necesite un cupo propio recibe un token personal, que se puede revocar sin afectar a los demás.
+
+| Quién llama | Cupo por defecto |
+| --- | --- |
+| Persona con token | 120 peticiones por minuto, propias |
+| Sin token, por dirección IP | 30 peticiones por minuto |
+| Sin token, todas juntas | 90 peticiones por minuto |
+| Todo el servidor | 8 peticiones simultáneas |
+
+- Una petición que supera algún cupo recibe `429` con el encabezado `Retry-After`.
+- Un token presente pero inválido recibe `401`; no se trata como anónimo.
+- Las peticiones que llegan desde Claude salen de servidores de Anthropic y comparten dirección IP, por eso el cupo total de anónimos es el que acota la carga; las personas con token no lo comparten.
+- La IP del cliente se toma de `True-Client-IP`, que escribe Cloudflare delante de Render. `X-Forwarded-For` no se usa porque el cliente lo puede falsificar.
+- Los cuerpos de más de 16 KB se rechazan con `413` y cada petición tiene un tiempo máximo de 15 segundos.
+
+Estos límites protegen el plan gratuito del abuso desde la aplicación. Un ataque volumétrico de gran escala se detiene antes, en la red de la plataforma.
 
 ## Requisitos
 
@@ -64,10 +86,10 @@ dotnet build
 dotnet test
 ```
 
-Para ejecutar el servidor en local se necesita un token de al menos 32 caracteres. Sin él, el servidor no arranca.
+En local el servidor acepta peticiones sin token. Para probar con un token, debe tener al menos 32 caracteres:
 
 ```bash
-export Authentication__ApiToken="$(openssl rand -base64 48)"
+export Access__Tokens__johan="$(openssl rand -base64 48)"
 dotnet run --project src/PedidoFirme.Api
 ```
 
@@ -81,7 +103,9 @@ El servicio corre en un Web Service de Render con el runtime Docker, usando el `
     | Variable | Valor |
     | --- | --- |
     | `PORT` | `8080`, el puerto en el que escucha la imagen de ASP.NET Core |
-    | `Authentication__ApiToken` | Token secreto de al menos 32 caracteres (Render lo puede generar) |
+    | `Access__Tokens__<nombre>` | Un token por persona, de al menos 32 caracteres (Render lo puede generar) |
+    | `Access__AllowAnonymous` | Opcional. `false` para exigir token a todos |
+    | `RateLimiting__*` | Opcional. Cambia los cupos de la tabla de límites |
 
 3. En Advanced, poner `/health` como Health Check Path.
 
@@ -92,7 +116,7 @@ Cada push a `main` genera un nuevo despliegue. En el plan gratuito la instancia 
 En Claude, en Configuración > Conectores, agregar un conector personalizado con:
 
 - URL: `https://<servicio>.onrender.com/mcp`
-- Encabezado de la petición: `Authorization: Bearer <token>`
+- Encabezado de la petición, solo si se tiene token: `Authorization: Bearer <token>`
 
 ## Estado
 

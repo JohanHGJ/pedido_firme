@@ -7,10 +7,24 @@ public sealed class PedidoFirmeApiFactory : WebApplicationFactory<Program>
 {
     public const string ValidToken = "token-de-prueba-con-al-menos-32-caracteres";
 
-    private string _apiToken = ValidToken;
+    private readonly Dictionary<string, string> _settings = new()
+    {
+        ["Access:Tokens:pruebas"] = ValidToken
+    };
 
-    public static PedidoFirmeApiFactory WithToken(string apiToken) => new() { _apiToken = apiToken };
+    public static PedidoFirmeApiFactory With(params (string Key, string Value)[] settings)
+    {
+        var factory = new PedidoFirmeApiFactory();
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.UseSetting("Authentication:ApiToken", _apiToken);
+        foreach (var (key, value) in settings)
+            factory._settings[key] = value;
+
+        return factory;
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        foreach (var (key, value) in _settings)
+            builder.UseSetting(key, value);
+    }
 }
