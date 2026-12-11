@@ -42,8 +42,11 @@ tests/
 
 | Ruta | Acceso | Uso |
 | --- | --- | --- |
+| `GET /` | Público | Descripción de la API en JSON con el enlace a esta documentación |
 | `GET /health` | Público | Verificación de estado para la plataforma de despliegue |
 | `/mcp` | Público o con `Authorization: Bearer <token>` | Protocolo MCP (HTTP sin estado) |
+
+Cualquier otra ruta responde `404` en JSON con el enlace a esta documentación.
 
 Herramientas disponibles:
 

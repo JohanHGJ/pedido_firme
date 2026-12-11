@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.Timeouts;
 using PedidoFirme.Api.Access;
+using PedidoFirme.Api.Info;
 using PedidoFirme.Api.Mcp;
 using PedidoFirme.Api.RateLimiting;
 using PedidoFirme.Api.RequestLimits;
@@ -34,6 +35,7 @@ builder.Services
 var app = builder.Build();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+app.MapApiInfo();
 
 // El orden importa: primero se descarta lo que es demasiado grande, luego se identifica
 // a quien llama y por último se aplica el cupo, que depende de esa identidad.
